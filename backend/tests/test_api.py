@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
@@ -26,8 +27,9 @@ class ApiTests(unittest.TestCase):
         self.assertIn("PDF", response.json()["detail"])
 
     def test_copilot_requires_resume_context(self):
-        response = self.client.post("/ask", json={"question": "What are the skills?"})
-        self.assertIn(response.status_code, {200, 409})
+        with patch("app.retrieve", return_value=""):
+            response = self.client.post("/ask", json={"question": "What are the skills?"})
+        self.assertEqual(response.status_code, 409)
 
 
 if __name__ == "__main__":

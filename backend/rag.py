@@ -51,7 +51,7 @@ def _get_embeddings():
     if _embeddings is None:
         _embeddings = HuggingFaceEmbeddings(
             model_name=EMBEDDING_MODEL,
-            model_kwargs={"device": "cpu"},
+            model_kwargs={"device": "cpu", "local_files_only": True},
             encode_kwargs={"normalize_embeddings": True},
         )
     return _embeddings
@@ -130,13 +130,25 @@ def _fallback_retrieve(question):
         return overlap / max(len(query), 1)
 
     ranked = sorted(_fallback_chunks, key=score, reverse=True)
-    return "\n\n".join(chunk for chunk in ranked[:3] if chunk)
+    limit = 6 if _is_broad_question(question) else 3
+    return "\n\n".join(chunk for chunk in ranked[:limit] if chunk)
+
+
+def _is_broad_question(question):
+    return bool(re.search(
+        r"\b(summarize|summary|overview|background|experience|profile|tell me about)\b",
+        question,
+        flags=re.IGNORECASE,
+    ))
 
 
 def retrieve(question):
     _load_persisted_vectorstore()
     if _vectorstore is not None:
-        documents = _vectorstore.similarity_search(question, k=3)
+        documents = _vectorstore.similarity_search(
+            question,
+            k=6 if _is_broad_question(question) else 3,
+        )
         return "\n\n".join(document.page_content for document in documents)
 
     if not _fallback_chunks:

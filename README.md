@@ -203,6 +203,20 @@ TalentInsight AI is designed to support structured human review. It should not b
 
 ---
 
+## 📸 Screenshots
+
+<p align="center">
+  <img src="images/imgai1.png" alt="Home Page" width="90%">
+</p>
+
+<p align="center">
+  <img src="images/imgai2.png" alt="Resume Analysis" width="90%">
+</p>
+
+<p align="center">
+  <img src="images/imgai3.png" alt="Talent Copilot" width="90%">
+</p>
+
 <div align="center">
 
 Built with care for transparent, evidence-led candidate evaluation.
