@@ -4,15 +4,19 @@
 
 <br />
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#tech-stack)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=07111f)](#tech-stack)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#architecture)
-[![XGBoost](https://img.shields.io/badge/XGBoost-ML-EB5B28?style=for-the-badge)](#ml-signal)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG-7C5CFC?style=for-the-badge)](#grounded-rag-copilot)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#built-as-a-real-full-stack-system)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=07111f)](#built-as-a-real-full-stack-system)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#built-as-a-real-full-stack-system)
+[![XGBoost](https://img.shields.io/badge/XGBoost-ML-EB5B28?style=for-the-badge)](#2-ml-signal)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG-7C5CFC?style=for-the-badge)](#3-grounded-rag-copilot)
+
+[![Build](https://img.shields.io/badge/build-passing-35d0a0?style=flat-square)](#validate)
+[![Decision Support](https://img.shields.io/badge/use-decision%20support%20only-6f8cff?style=flat-square)](#responsible-use)
+[![License](https://img.shields.io/badge/status-portfolio%20project-182a3b?style=flat-square)](#the-idea)
 
 **Upload a résumé. Add a job description. See the evidence behind the match.**
 
-[Explore the pipeline](#how-it-works) · [Run locally](#quick-start) · [View the benchmark](docs/BENCHMARK.md)
+[Explore the pipeline](#under-the-hood) · [Run locally](#run-it-locally) · [View the benchmark](docs/BENCHMARK.md)
 
 </div>
 
@@ -25,7 +29,11 @@ Most résumé screeners return a number and hide the reasoning. TalentInsight AI
 > [!IMPORTANT]
 > TalentInsight AI is a decision-support prototype—not an automated hiring decision system.
 
-## What you get
+<p align="center">
+  <img src="docs/proof.svg" alt="TalentInsight AI benchmark and pipeline highlights" width="100%" />
+</p>
+
+## Intelligence that explains itself
 
 | | Capability | Output |
 |:--:|---|---|
@@ -36,7 +44,7 @@ Most résumé screeners return a number and hide the reasoning. TalentInsight AI
 | 💾 | **Persistent context** | The active JD and résumé vector index survive backend restarts. |
 | 🛟 | **Offline resilience** | Lexical retrieval and extractive answers keep the core experience useful without an LLM API. |
 
-## See it in action
+## A complete recruiter journey
 
 <div align="center">
 
@@ -64,9 +72,17 @@ Use the Talent Copilot to explore the candidate through answers grounded in retr
 
 </div>
 
-> **One continuous workflow:** configure the role → analyze the résumé → investigate with grounded AI.
+<div align="center">
 
-## How it works
+#### ONE CONTINUOUS WORKFLOW
+
+**Configure the role** &nbsp;→&nbsp; **Analyze the résumé** &nbsp;→&nbsp; **Investigate with grounded AI**
+
+</div>
+
+---
+
+## Under the hood
 
 TalentInsight combines three complementary pipelines rather than pretending one score tells the whole story.
 
@@ -135,7 +151,7 @@ sequenceDiagram
 
 `PyPDFLoader` reads the résumé, `RecursiveCharacterTextSplitter` creates overlapping chunks, `all-MiniLM-L6-v2` embeds them, and ChromaDB stores the active index. Broad questions retrieve six chunks; focused questions retrieve three. If embeddings or the LLM are unavailable, a local lexical and extractive path takes over.
 
-## Architecture
+## Built as a real full-stack system
 
 | Layer | Responsibility | Technology |
 |---|---|---|
@@ -146,7 +162,7 @@ sequenceDiagram
 | Retrieval | PDF loading, chunking, embedding, persistence | LangChain, Hugging Face, ChromaDB |
 | Generation | Evidence-grounded answers | Gemini via LangChain, local fallback |
 
-## Quick start
+## Run it locally
 
 ### Prerequisites
 
