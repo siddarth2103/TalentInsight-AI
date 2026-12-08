@@ -36,19 +36,35 @@ Most résumé screeners return a number and hide the reasoning. TalentInsight AI
 | 💾 | **Persistent context** | The active JD and résumé vector index survive backend restarts. |
 | 🛟 | **Offline resilience** | Lexical retrieval and extractive answers keep the core experience useful without an LLM API. |
 
-## Product preview
+## See it in action
 
-<p align="center"><img src="images/imgai1.png" alt="TalentInsight AI upload workspace" width="92%" /></p>
+<div align="center">
 
-<details>
-<summary><strong>Open the analysis and copilot screens</strong></summary>
-<br />
-<p align="center">
-  <img src="images/imgai2.png" alt="Résumé analysis and role-match results" width="92%" />
-  <br /><br />
-  <img src="images/imgai3.png" alt="Grounded Talent Copilot" width="92%" />
-</p>
-</details>
+### 01 · Start with the role
+
+Upload a job description and résumé from one focused workspace.
+
+<img src="images/imgai1.png" alt="TalentInsight AI upload workspace" width="96%" />
+
+<br /><br />
+
+### 02 · Inspect the evidence
+
+Review the shortlisting signal, extracted candidate strengths, and role-specific skill coverage.
+
+<img src="images/imgai2.png" alt="Résumé analysis and role-match results" width="96%" />
+
+<br /><br />
+
+### 03 · Ask better interview questions
+
+Use the Talent Copilot to explore the candidate through answers grounded in retrieved résumé evidence.
+
+<img src="images/imgai3.png" alt="Grounded Talent Copilot" width="96%" />
+
+</div>
+
+> **One continuous workflow:** configure the role → analyze the résumé → investigate with grounded AI.
 
 ## How it works
 
