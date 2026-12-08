@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.svg" alt="TalentInsight AI — evidence-backed talent intelligence" width="100%" />
+<img src="docs/hero.svg?v=3" alt="TalentInsight AI — evidence-backed talent intelligence" width="100%" />
 
 <br />
 
@@ -30,7 +30,7 @@ Most résumé screeners return a number and hide the reasoning. TalentInsight AI
 > TalentInsight AI is a decision-support prototype—not an automated hiring decision system.
 
 <p align="center">
-  <img src="docs/proof.svg" alt="TalentInsight AI benchmark and pipeline highlights" width="100%" />
+  <img src="docs/proof.svg?v=3" alt="TalentInsight AI benchmark and pipeline highlights" width="100%" />
 </p>
 
 ## Intelligence that explains itself
