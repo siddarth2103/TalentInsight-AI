@@ -1,129 +1,159 @@
 <div align="center">
 
-# TalentInsight AI
+<img src="docs/hero.svg" alt="TalentInsight AI — evidence-backed talent intelligence" width="100%" />
 
-### Turn résumés into structured, role-aware hiring intelligence.
+<br />
 
-Upload a résumé. Add a job description. Get an explainable readiness signal, skill-level role match, and a grounded AI copilot for better interview preparation.
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](#tech-stack)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=07111f)](#tech-stack)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#architecture)
+[![XGBoost](https://img.shields.io/badge/XGBoost-ML-EB5B28?style=for-the-badge)](#ml-signal)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG-7C5CFC?style=for-the-badge)](#grounded-rag-copilot)
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#tech-stack)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=0b1020)](#tech-stack)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](#architecture)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-RAG-FF6F61)](#retrieval--copilot)
-[![XGBoost](https://img.shields.io/badge/XGBoost-Benchmark-337AB7)](#ml-benchmark)
+**Upload a résumé. Add a job description. See the evidence behind the match.**
+
+[Explore the pipeline](#how-it-works) · [Run locally](#quick-start) · [View the benchmark](docs/BENCHMARK.md)
 
 </div>
 
 ---
 
-## Why TalentInsight AI?
+## The idea
 
-Recruiter workflows often turn a résumé into a binary yes/no decision without showing the evidence behind it. TalentInsight AI makes that process more transparent: it extracts concrete candidate signals, compares them against an uploaded role, and lets users ask follow-up questions grounded in the résumé itself.
+Most résumé screeners return a number and hide the reasoning. TalentInsight AI turns screening into an inspectable workflow: it extracts candidate signals, measures role fit, surfaces matched and missing skills, and answers follow-up questions using only evidence retrieved from the résumé.
 
-> The app provides decision support—not an automated hiring decision.
+> [!IMPORTANT]
+> TalentInsight AI is a decision-support prototype—not an automated hiring decision system.
 
-## Highlights
+## What you get
 
-| Capability | What it does |
-| --- | --- |
-| **Résumé intelligence** | Extracts education, internship, project, technical-skill, GitHub, and résumé-quality signals from PDF résumés. |
-| **Role-aware matching** | Upload a job description to identify required skills present in the résumé and calculate a role-match score. |
-| **Explainable readiness** | Produces a transparent candidate-readiness score instead of presenting an ungrounded real-world hiring probability. |
-| **Persistent RAG** | Indexes the active résumé with LangChain and ChromaDB so the copilot can retrieve relevant context after a backend restart. |
-| **Talent Copilot** | Answers résumé-grounded questions, suggests interview directions, and falls back locally if an LLM API is unavailable. |
-| **Polished UX** | Responsive React workspace with drag-and-drop uploads, clear loading/error states, and JD-ready status. |
+| | Capability | Output |
+|:--:|---|---|
+| 🎯 | **Explainable JD matching** | A weighted match score plus the exact required skills found and missing. |
+| 🧠 | **ML screening signal** | Live inference from a persisted six-feature XGBoost pipeline. |
+| 🔎 | **Résumé intelligence** | Education, internship, project, technical-skill, GitHub, and résumé-quality signals. |
+| 💬 | **Grounded Talent Copilot** | Answers and interview prompts based on retrieved résumé passages—not generic guesses. |
+| 💾 | **Persistent context** | The active JD and résumé vector index survive backend restarts. |
+| 🛟 | **Offline resilience** | Lexical retrieval and extractive answers keep the core experience useful without an LLM API. |
 
-## Product flow
+## Product preview
+
+<p align="center"><img src="images/imgai1.png" alt="TalentInsight AI upload workspace" width="92%" /></p>
+
+<details>
+<summary><strong>Open the analysis and copilot screens</strong></summary>
+<br />
+<p align="center">
+  <img src="images/imgai2.png" alt="Résumé analysis and role-match results" width="92%" />
+  <br /><br />
+  <img src="images/imgai3.png" alt="Grounded Talent Copilot" width="92%" />
+</p>
+</details>
+
+## How it works
+
+TalentInsight combines three complementary pipelines rather than pretending one score tells the whole story.
 
 ```mermaid
 flowchart LR
-    A["Upload Job Description (optional)"] --> B["Upload Résumé PDF"]
-    B --> C["Extract candidate signals"]
-    A --> D["Required-skill matching"]
-    C --> E["Candidate-readiness score"]
-    D --> E
-    B --> F["LangChain chunking"]
-    F --> G["ChromaDB vector store"]
-    G --> H["Talent Copilot"]
+    JD["Job description PDF"] --> JDP["Section + skill extraction"]
+    CV["Résumé PDF"] --> PARSE["Text + feature extraction"]
+    JDP --> MATCH["JD match engine"]
+    PARSE --> MATCH
+    MATCH --> RESULT["Score · matched skills · gaps"]
+    PARSE --> ML["Saved XGBoost pipeline"]
+    ML --> SIGNAL["Experimental screening signal"]
+    CV --> CHUNK["Chunk + embed"]
+    CHUNK --> VECTOR["Persistent ChromaDB index"]
+    Q["Recruiter question"] --> RETRIEVE["Top-k retrieval"]
+    VECTOR --> RETRIEVE
+    RETRIEVE --> AI["Grounded answer / local fallback"]
 ```
 
-## Architecture
+### 1. JD matching
 
-```mermaid
-flowchart TB
-    UI["React + Vite UI"] --> API["FastAPI"]
-    API --> PDF["PyMuPDF PDF extraction"]
-    PDF --> Signals["Feature extraction + readiness scoring"]
-    PDF --> Splitter["LangChain text splitter"]
-    Splitter --> Chroma["ChromaDB persistent vectors"]
-    JD["Job description PDF"] --> Matcher["Skill coverage + TF-IDF matcher"]
-    API --> Matcher
-    Chroma --> Copilot["LLM copilot / local fallback"]
-    API --> Copilot
+The role-match score is deliberately easy to explain:
+
+```text
+match = (0.70 × required-skill coverage)
+      + (0.20 × preferred-skill coverage)
+      + (0.10 × TF-IDF cosine similarity)
 ```
 
-## Retrieval & Copilot
+- A curated skill catalog recognizes aliases such as `scikit-learn` / `sklearn`.
+- Regex separates required, preferred, and qualification sections.
+- Set intersection makes every matched and missing skill inspectable.
+- If a dedicated required-skills section is absent, recognized skills across the JD become the required set.
+- The active JD is cached in memory and persisted to JSON for fast access after restart.
 
-The active résumé is processed through a real RAG pipeline:
+### 2. ML signal
 
-1. `PyPDFLoader` reads the résumé.
-2. `RecursiveCharacterTextSplitter` creates overlapping chunks.
-3. `sentence-transformers/all-MiniLM-L6-v2` embeds the chunks.
-4. ChromaDB persists the vectors in `backend/vector_store/`.
-5. The copilot retrieves the top relevant chunks before answering.
+The saved model receives six résumé-derived features and returns an **experimental shortlisting signal**.
 
-If an embedding model or LLM provider cannot be reached, TalentInsight AI remains usable through a local lexical-retrieval and extractive-answer fallback.
-
-## ML benchmark
-
-The project includes a saved XGBoost experiment in [`notebooks/3_New_Dataset.ipynb`](notebooks/3_New_Dataset.ipynb).
-
-| Metric | Result |
-| --- | ---: |
-| AI résumé-screening profiles | 30,000 |
+| Benchmark detail | Value |
+|---|---:|
+| Profiles | 30,000 |
 | Train / test split | 80% / 20% |
-| Test profiles | 6,000 |
+| Held-out profiles | 6,000 |
 | Accuracy | **89.97%** |
 | ROC-AUC | **0.9654** |
 
-The experiment is retained as an **offline benchmark**. The product UI uses an explainable readiness signal because raw résumé text cannot reliably supply every feature used by a structured benchmark dataset. See the full [benchmark record](docs/BENCHMARK.md).
+The model output is not a hiring probability. Live résumé extraction cannot perfectly reproduce every structured training feature—especially GitHub activity—which creates distribution shift. The full methodology and limitations are recorded in the [benchmark note](docs/BENCHMARK.md).
 
-## Tech stack
+### 3. Grounded RAG copilot
 
-| Layer | Tools |
-| --- | --- |
-| Frontend | React 19, Vite, Axios, Tailwind CSS |
-| Backend | FastAPI, Pydantic, Uvicorn |
-| Document processing | PyMuPDF, LangChain Community |
-| RAG | LangChain, ChromaDB, Hugging Face embeddings, Sentence Transformers |
-| ML | Scikit-learn, XGBoost, Pandas |
-| AI assistant | Gemini via LangChain, resilient local fallback |
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant API as FastAPI
+    participant R as Retriever
+    participant V as ChromaDB
+    participant L as Gemini / local fallback
+    U->>API: Ask about the candidate
+    API->>R: Query active résumé
+    R->>V: Similarity search (top 3 or 6)
+    V-->>R: Relevant chunks
+    R-->>L: Question + retrieved evidence
+    L-->>U: Résumé-grounded answer
+```
+
+`PyPDFLoader` reads the résumé, `RecursiveCharacterTextSplitter` creates overlapping chunks, `all-MiniLM-L6-v2` embeds them, and ChromaDB stores the active index. Broad questions retrieve six chunks; focused questions retrieve three. If embeddings or the LLM are unavailable, a local lexical and extractive path takes over.
+
+## Architecture
+
+| Layer | Responsibility | Technology |
+|---|---|---|
+| Experience | Uploads, analysis, match breakdown, copilot | React 19, Vite, Tailwind CSS |
+| API | Validation, orchestration, status endpoints | FastAPI, Pydantic, Uvicorn |
+| Matching | Skill coverage and contextual similarity | Regex, Python sets, TF-IDF, cosine similarity |
+| ML | Feature preprocessing and inference | Scikit-learn, XGBoost, Pandas |
+| Retrieval | PDF loading, chunking, embedding, persistence | LangChain, Hugging Face, ChromaDB |
+| Generation | Evidence-grounded answers | Gemini via LangChain, local fallback |
 
 ## Quick start
 
-### 1. Clone and enter the project
+### Prerequisites
+
+- Python 3.10+
+- Node.js 20+
+- npm
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/siddarth2103/TalentInsight-AI.git
 cd TalentInsight-AI
-```
 
-### 2. Create a Python environment and install backend dependencies
-
-```bash
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+source venv/bin/activate           # Windows: venv\Scripts\activate
 pip install -r backend/requirements.txt
-```
 
-### 3. Install frontend dependencies
-
-```bash
 cd frontend
 npm install
+npm run dev
 ```
 
-### 4. Optional: configure an LLM provider
+The development command starts both Vite and FastAPI. Open the URL printed by Vite; interactive API docs are available at `http://127.0.0.1:8000/docs`.
+
+### Optional LLM configuration
 
 Create `backend/.env`:
 
@@ -131,59 +161,47 @@ Create `backend/.env`:
 GEMINI_API_KEY=your_key_here
 ```
 
-> Without an API key, Talent Copilot uses the built-in local fallback.
+No key? The built-in local fallback still supports résumé retrieval and extractive answers.
 
-### 5. Run the application
+## API
 
-```bash
-npm run dev
-```
-
-This starts the React app and FastAPI service together. Open the local URL shown by Vite.
-
-## API surface
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/health` | Backend readiness check |
-| `POST` | `/upload-jd` | Store an active job-description PDF |
-| `GET` | `/job-description-status` | Return active JD status |
-| `POST` | `/upload-resume` | Analyze a résumé, score readiness, and index it for RAG |
+| Method | Endpoint | Purpose |
+|:--:|---|---|
+| `GET` | `/health` | Check backend readiness |
+| `POST` | `/upload-jd` | Extract and persist the active job description |
+| `GET` | `/job-description-status` | Inspect active JD state |
+| `POST` | `/upload-resume` | Extract features, run inference, match the JD, and build the RAG index |
 | `GET` | `/rag-status` | Inspect the active retrieval backend |
-| `POST` | `/ask` | Ask a résumé-grounded copilot question |
+| `POST` | `/ask` | Ask a résumé-grounded question |
 
-Interactive OpenAPI documentation is available at `http://127.0.0.1:8000/docs` while the backend is running.
-
-## Project structure
+## Repository map
 
 ```text
 TalentInsight-AI/
 ├── backend/
-│   ├── app.py                 # FastAPI API and upload validation
-│   ├── feature_extractor.py   # Résumé signal extraction
-│   ├── jd_matcher.py          # Required-skill and role-match scoring
-│   ├── rag.py                 # LangChain + persistent ChromaDB retrieval
-│   ├── llm.py                 # Grounded LLM and local fallback
-│   └── tests/                 # Backend regression tests
-├── frontend/
-│   ├── src/components/        # Upload, analysis, and copilot UI
-│   └── scripts/dev.mjs        # Starts frontend and backend together
-├── notebooks/
-│   └── 3_New_Dataset.ipynb    # Saved XGBoost benchmark experiment
-├── models/
-│   └── xgb_model.pkl          # Experimental benchmark pipeline
-└── docs/
-    └── BENCHMARK.md           # Recorded evaluation details
+│   ├── app.py                 # FastAPI routes and orchestration
+│   ├── resume_parser.py       # PDF text extraction
+│   ├── feature_extractor.py   # Six résumé signals
+│   ├── predict.py             # Saved-model inference
+│   ├── jd_matcher.py          # Weighted role matching
+│   ├── rag.py                 # Persistent retrieval
+│   ├── llm.py                 # Grounded response generation
+│   └── tests/                 # API regression tests
+├── frontend/                  # React application
+├── models/xgb_model.pkl       # Experimental fitted pipeline
+├── notebooks/                 # EDA, training, and dataset work
+├── docs/BENCHMARK.md          # Evaluation record and caveats
+└── images/                    # Product screenshots
 ```
 
-## Validate the project
+## Validate
 
 ```bash
-# Backend tests
+# Backend
 cd backend
 ../venv/bin/python -m unittest discover -s tests -v
 
-# Frontend production build and lint
+# Frontend
 cd ../frontend
 npm run build
 npm run lint
@@ -191,34 +209,25 @@ npm run lint
 
 ## Responsible use
 
-TalentInsight AI is designed to support structured human review. It should not be used as the sole basis for an employment decision, and teams should assess fairness, privacy, data quality, and local legal requirements before any real-world deployment.
+- Keep a human reviewer responsible for every employment decision.
+- Treat scores as decision support, not candidate truth.
+- Validate data quality, fairness, privacy, and legal requirements before deployment.
+- Monitor extraction drift and retrain only on representative, consented data.
 
 ## Roadmap
 
 - [ ] Multi-user authentication and role-based access
-- [ ] Secure cloud object storage and database-backed candidate history
-- [ ] Candidate comparison and exportable evaluation reports
-- [ ] Audit logs, feedback capture, and model-monitoring dashboards
-- [ ] Dockerized deployment and CI automation
+- [ ] Secure object storage and database-backed candidate history
+- [ ] Side-by-side candidate comparison and exportable reports
+- [ ] Audit logs, reviewer feedback, and model monitoring
+- [ ] Docker deployment and CI automation
 
 ---
 
-## 📸 Screenshots
-
-<p align="center">
-  <img src="images/imgai1.png" alt="Home Page" width="90%">
-</p>
-
-<p align="center">
-  <img src="images/imgai2.png" alt="Resume Analysis" width="90%">
-</p>
-
-<p align="center">
-  <img src="images/imgai3.png" alt="Talent Copilot" width="90%">
-</p>
-
 <div align="center">
 
-Built with care for transparent, evidence-led candidate evaluation.
+### Built for transparent, evidence-led candidate evaluation.
+
+If the project helps you, consider giving it a ⭐
 
 </div>
